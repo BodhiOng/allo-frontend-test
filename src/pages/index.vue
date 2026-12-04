@@ -47,7 +47,12 @@
         sm="6"
         lg="4"
       >
-        <v-card class="h-100" rounded="lg" variant="outlined">
+        <v-card
+          class="h-100"
+          rounded="lg"
+          variant="outlined"
+          :to="`/rockets/${rocket.id}`"
+        >
           <v-img
             :src="rocket.imageUrl || undefined"
             height="220"
@@ -69,6 +74,12 @@
           <v-card-text>
             {{ rocket.description || 'No description is available for this rocket.' }}
           </v-card-text>
+
+          <v-card-actions>
+            <v-btn append-icon="mdi-arrow-right" color="primary" variant="text">
+              View details
+            </v-btn>
+          </v-card-actions>
         </v-card>
       </v-col>
     </v-row>
