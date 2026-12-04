@@ -28,6 +28,13 @@ const apiCacheTimestamp = ref(apiCache?.savedAt ?? 0)
 const isLoading = ref(false)
 const errorMessage = ref('')
 const searchQuery = ref('')
+export type RocketSort =
+  | 'name-asc'
+  | 'cost-desc'
+  | 'cost-asc'
+  | 'flight-asc'
+  | 'flight-desc'
+const sortOrder = ref<RocketSort>('name-asc')
 let activeRequest: Promise<Rocket[]> | null = null
 
 function loadLocalRockets(): Rocket[] {
@@ -83,6 +90,32 @@ const filteredRockets = computed(() => {
       .toLowerCase()
 
     return searchableText.includes(query)
+  })
+})
+
+const sortedRockets = computed(() => {
+  return [...filteredRockets.value].sort((first, second) => {
+    if (sortOrder.value === 'name-asc') {
+      return first.name.localeCompare(second.name)
+    }
+
+    if (sortOrder.value === 'cost-desc' || sortOrder.value === 'cost-asc') {
+      if (first.launchCost === null && second.launchCost === null) return 0
+      if (first.launchCost === null) return 1
+      if (second.launchCost === null) return -1
+
+      return sortOrder.value === 'cost-desc'
+        ? second.launchCost - first.launchCost
+        : first.launchCost - second.launchCost
+    }
+
+    if (!first.maidenFlight && !second.maidenFlight) return 0
+    if (!first.maidenFlight) return 1
+    if (!second.maidenFlight) return -1
+
+    return sortOrder.value === 'flight-desc'
+      ? second.maidenFlight.localeCompare(first.maidenFlight)
+      : first.maidenFlight.localeCompare(second.maidenFlight)
   })
 })
 
@@ -147,5 +180,7 @@ export function useRocketStore() {
     loadRockets,
     removeLocalRocket,
     searchQuery,
+    sortedRockets,
+    sortOrder,
   }
 }

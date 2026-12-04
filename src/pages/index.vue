@@ -24,6 +24,16 @@
       variant="outlined"
     />
 
+    <v-select
+      v-model="sortOrder"
+      class="mb-6"
+      :items="sortOptions"
+      item-title="label"
+      item-value="value"
+      label="Sort rockets"
+      variant="outlined"
+    />
+
     <v-dialog v-model="isAddDialogOpen" max-width="560">
       <v-card>
         <v-card-title class="pa-6 pb-2">Add a local rocket</v-card-title>
@@ -200,12 +210,21 @@
     addLocalRocket,
     allRockets,
     errorMessage,
-    filteredRockets,
+    sortedRockets,
     isLoading,
     loadRockets,
     removeLocalRocket,
     searchQuery,
+    sortOrder,
   } = useRocketStore()
+
+  const sortOptions = [
+    { label: 'Alphabetical (A–Z)', value: 'name-asc' },
+    { label: 'Cost: highest to lowest', value: 'cost-desc' },
+    { label: 'Cost: lowest to highest', value: 'cost-asc' },
+    { label: 'First flight: earliest to latest', value: 'flight-asc' },
+    { label: 'First flight: latest to earliest', value: 'flight-desc' },
+  ]
   const isAddDialogOpen = ref(false)
   const newRocketName = ref('')
   const newRocketDescription = ref('')
@@ -222,12 +241,12 @@
 
   const pageCount = computed(() => Math.max(
     1,
-    Math.ceil(filteredRockets.value.length / pageSize),
+    Math.ceil(sortedRockets.value.length / pageSize),
   ))
 
   const paginatedRockets = computed(() => {
     const start = (currentPage.value - 1) * pageSize
-    return filteredRockets.value.slice(start, start + pageSize)
+    return sortedRockets.value.slice(start, start + pageSize)
   })
 
   function closeAddDialog() {
@@ -261,7 +280,7 @@
   }
 
   watch(
-    () => [searchQuery.value, filteredRockets.value.length],
+    () => [searchQuery.value, sortedRockets.value.length],
     () => {
       currentPage.value = 1
     },
