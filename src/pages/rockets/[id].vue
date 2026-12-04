@@ -74,7 +74,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, watch } from 'vue'
+  import { onMounted, ref, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import { fetchRocket } from '@/services/rocketApi'
   import { useRocketStore } from '@/stores/rockets'
@@ -137,5 +137,6 @@
     }
   }
 
-  watch(() => route.params.id, loadRocket, { immediate: true })
+  onMounted(loadRocket)
+  watch(() => route.params.id, loadRocket)
 </script>

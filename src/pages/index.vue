@@ -203,7 +203,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue'
+  import { computed, onMounted, ref, watch } from 'vue'
   import { useRocketStore } from '@/stores/rockets'
 
   const {
@@ -286,5 +286,7 @@
     },
   )
 
-  loadRockets().catch(() => undefined)
+  onMounted(() => {
+    loadRockets().catch(() => undefined)
+  })
 </script>
