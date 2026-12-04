@@ -91,7 +91,6 @@ export function useRocketStore() {
     const cacheIsFresh = apiCacheTimestamp.value > 0
       && Date.now() - apiCacheTimestamp.value < API_CACHE_TTL
 
-    if (!force && cacheIsFresh) return apiRockets.value
     if (activeRequest) return activeRequest
 
     isLoading.value = true

@@ -110,9 +110,9 @@
       />
     </div>
 
-    <v-row v-else-if="filteredRockets.length">
+    <v-row v-else-if="paginatedRockets.length">
       <v-col
-        v-for="rocket in filteredRockets"
+        v-for="rocket in paginatedRockets"
         :key="rocket.id"
         cols="12"
         sm="6"
@@ -173,6 +173,14 @@
       </v-col>
     </v-row>
 
+    <v-pagination
+      v-if="!isLoading && pageCount > 1"
+      v-model="currentPage"
+      class="mt-6"
+      :length="pageCount"
+      rounded="circle"
+    />
+
     <v-empty-state
       v-else
       icon="mdi-rocket-off-outline"
@@ -185,7 +193,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { useRocketStore } from '@/stores/rockets'
 
   const {
@@ -205,10 +213,22 @@
   const newRocketLaunchCost = ref('')
   const newRocketCountry = ref('')
   const newRocketMaidenFlight = ref('')
+  const currentPage = ref(1)
+  const pageSize = 9
 
   const canAddRocket = computed(() => Boolean(
     newRocketName.value.trim() && newRocketDescription.value.trim(),
   ))
+
+  const pageCount = computed(() => Math.max(
+    1,
+    Math.ceil(filteredRockets.value.length / pageSize),
+  ))
+
+  const paginatedRockets = computed(() => {
+    const start = (currentPage.value - 1) * pageSize
+    return filteredRockets.value.slice(start, start + pageSize)
+  })
 
   function closeAddDialog() {
     isAddDialogOpen.value = false
@@ -239,6 +259,13 @@
 
     closeAddDialog()
   }
+
+  watch(
+    () => [searchQuery.value, filteredRockets.value.length],
+    () => {
+      currentPage.value = 1
+    },
+  )
 
   loadRockets().catch(() => undefined)
 </script>
