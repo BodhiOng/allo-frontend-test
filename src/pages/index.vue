@@ -185,14 +185,19 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, onMounted, ref } from 'vue'
-  import { fetchRockets } from '@/services/rocketApi'
+  import { computed, ref } from 'vue'
   import { useRocketStore } from '@/stores/rockets'
 
-  const { addLocalRocket, allRockets, removeLocalRocket, setApiRockets } = useRocketStore()
-  const searchQuery = ref('')
-  const isLoading = ref(true)
-  const errorMessage = ref('')
+  const {
+    addLocalRocket,
+    allRockets,
+    errorMessage,
+    filteredRockets,
+    isLoading,
+    loadRockets,
+    removeLocalRocket,
+    searchQuery,
+  } = useRocketStore()
   const isAddDialogOpen = ref(false)
   const newRocketName = ref('')
   const newRocketDescription = ref('')
@@ -204,25 +209,6 @@
   const canAddRocket = computed(() => Boolean(
     newRocketName.value.trim() && newRocketDescription.value.trim(),
   ))
-
-  const filteredRockets = computed(() => {
-    const query = searchQuery.value.trim().toLowerCase()
-
-    if (!query) return allRockets.value
-
-    return allRockets.value.filter((rocket) => {
-      const searchableText = [
-        rocket.name,
-        rocket.manufacturer,
-        rocket.description,
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase()
-
-      return searchableText.includes(query)
-    })
-  })
 
   function closeAddDialog() {
     isAddDialogOpen.value = false
@@ -254,20 +240,5 @@
     closeAddDialog()
   }
 
-  async function loadRockets() {
-    isLoading.value = true
-    errorMessage.value = ''
-
-    try {
-      setApiRockets(await fetchRockets())
-    } catch (error) {
-      errorMessage.value = error instanceof Error
-        ? error.message
-        : 'Please try again in a moment.'
-    } finally {
-      isLoading.value = false
-    }
-  }
-
-  onMounted(loadRockets)
+  loadRockets().catch(() => undefined)
 </script>

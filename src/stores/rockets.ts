@@ -1,9 +1,34 @@
 import { computed, ref } from 'vue'
+import { fetchRockets } from '@/services/rocketApi'
 import type { Rocket } from '@/types/rocket'
 
 const LOCAL_ROCKETS_KEY = 'allo-local-rockets'
+const API_ROCKETS_CACHE_KEY = 'allo-api-rockets-cache'
+const API_CACHE_TTL = 10 * 60 * 1000
 
-const apiRockets = ref<Rocket[]>([])
+interface RocketCache {
+  savedAt: number
+  rockets: Rocket[]
+}
+
+function loadApiCache(): RocketCache | null {
+  if (typeof window === 'undefined') return null
+
+  try {
+    const storedCache = window.sessionStorage.getItem(API_ROCKETS_CACHE_KEY)
+    return storedCache ? JSON.parse(storedCache) as RocketCache : null
+  } catch {
+    return null
+  }
+}
+
+const apiCache = loadApiCache()
+const apiRockets = ref<Rocket[]>(apiCache?.rockets ?? [])
+const apiCacheTimestamp = ref(apiCache?.savedAt ?? 0)
+const isLoading = ref(false)
+const errorMessage = ref('')
+const searchQuery = ref('')
+let activeRequest: Promise<Rocket[]> | null = null
 
 function loadLocalRockets(): Rocket[] {
   if (typeof window === 'undefined') return []
@@ -19,10 +44,22 @@ function loadLocalRockets(): Rocket[] {
 const localRockets = ref<Rocket[]>(loadLocalRockets())
 
 function saveLocalRockets() {
+  if (typeof window === 'undefined') return
+
   window.localStorage.setItem(
     LOCAL_ROCKETS_KEY,
     JSON.stringify(localRockets.value),
   )
+}
+
+function saveApiCache(rockets: Rocket[]) {
+  if (typeof window === 'undefined') return
+
+  apiCacheTimestamp.value = Date.now()
+  window.sessionStorage.setItem(API_ROCKETS_CACHE_KEY, JSON.stringify({
+    rockets,
+    savedAt: apiCacheTimestamp.value,
+  }))
 }
 
 const allRockets = computed(() => [
@@ -30,9 +67,54 @@ const allRockets = computed(() => [
   ...localRockets.value,
 ])
 
+const filteredRockets = computed(() => {
+  const query = searchQuery.value.trim().toLowerCase()
+
+  if (!query) return allRockets.value
+
+  return allRockets.value.filter((rocket) => {
+    const searchableText = [
+      rocket.name,
+      rocket.manufacturer,
+      rocket.description,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+
+    return searchableText.includes(query)
+  })
+})
+
 export function useRocketStore() {
-  function setApiRockets(rockets: Rocket[]) {
-    apiRockets.value = rockets
+  async function loadRockets(force = false): Promise<Rocket[]> {
+    const cacheIsFresh = apiCacheTimestamp.value > 0
+      && Date.now() - apiCacheTimestamp.value < API_CACHE_TTL
+
+    if (!force && cacheIsFresh) return apiRockets.value
+    if (activeRequest) return activeRequest
+
+    isLoading.value = true
+    errorMessage.value = ''
+
+    activeRequest = fetchRockets()
+      .then((rockets) => {
+        apiRockets.value = rockets
+        saveApiCache(rockets)
+        return rockets
+      })
+      .catch((error: unknown) => {
+        errorMessage.value = error instanceof Error
+          ? error.message
+          : 'Please try again in a moment.'
+        throw error
+      })
+      .finally(() => {
+        isLoading.value = false
+        activeRequest = null
+      })
+
+    return activeRequest
   }
 
   function addLocalRocket(rocket: Omit<Rocket, 'id' | 'isLocal'>) {
@@ -60,7 +142,11 @@ export function useRocketStore() {
     allRockets,
     addLocalRocket,
     findRocket,
+    filteredRockets,
+    errorMessage,
+    isLoading,
+    loadRockets,
     removeLocalRocket,
-    setApiRockets,
+    searchQuery,
   }
 }

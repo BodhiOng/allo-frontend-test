@@ -81,7 +81,7 @@
   import type { Rocket } from '@/types/rocket'
 
   const route = useRoute()
-  const { findRocket } = useRocketStore()
+  const { findRocket, loadRockets } = useRocketStore()
   const rocket = ref<Rocket | null>(null)
   const isLoading = ref(true)
   const errorMessage = ref('')
@@ -118,8 +118,16 @@
     rocket.value = null
 
     try {
-      const localRocket = findRocket(id)
-      rocket.value = localRocket || (await fetchRocket(id))
+      const cachedRocket = findRocket(id)
+
+      if (cachedRocket) {
+        rocket.value = cachedRocket
+      } else if (id < 0) {
+        throw new Error('This local rocket is no longer available.')
+      } else {
+        await loadRockets()
+        rocket.value = findRocket(id) || (await fetchRocket(id))
+      }
     } catch (error) {
       errorMessage.value = error instanceof Error
         ? error.message
