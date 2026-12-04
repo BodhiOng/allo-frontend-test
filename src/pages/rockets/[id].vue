@@ -77,9 +77,11 @@
   import { ref, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import { fetchRocket } from '@/services/rocketApi'
+  import { useRocketStore } from '@/stores/rockets'
   import type { Rocket } from '@/types/rocket'
 
   const route = useRoute()
+  const { findRocket } = useRocketStore()
   const rocket = ref<Rocket | null>(null)
   const isLoading = ref(true)
   const errorMessage = ref('')
@@ -116,7 +118,8 @@
     rocket.value = null
 
     try {
-      rocket.value = await fetchRocket(id)
+      const localRocket = findRocket(id)
+      rocket.value = localRocket || (await fetchRocket(id))
     } catch (error) {
       errorMessage.value = error instanceof Error
         ? error.message

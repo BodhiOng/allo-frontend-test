@@ -23,6 +23,7 @@ export interface RocketApiResponse {
 
 export interface Rocket {
   id: number
+  isLocal: boolean
   name: string
   description: string | null
   imageUrl: string | null
@@ -35,6 +36,7 @@ export interface Rocket {
 export function mapRocket(item: RocketApiItem): Rocket {
   return {
     id: item.id,
+    isLocal: false,
     name: item.full_name || item.name,
     description: item.description || null,
     imageUrl: item.image_url,
