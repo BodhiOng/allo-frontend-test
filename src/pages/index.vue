@@ -8,6 +8,16 @@
       </p>
     </div>
 
+    <v-text-field
+      v-model="searchQuery"
+      class="mb-6"
+      clearable
+      label="Filter rockets"
+      placeholder="Search by name, manufacturer, or description"
+      prepend-inner-icon="mdi-magnify"
+      variant="outlined"
+    />
+
     <v-alert
       v-if="errorMessage"
       class="mb-6"
@@ -29,9 +39,9 @@
       />
     </div>
 
-    <v-row v-else-if="rockets.length">
+    <v-row v-else-if="filteredRockets.length">
       <v-col
-        v-for="rocket in rockets"
+        v-for="rocket in filteredRockets"
         :key="rocket.id"
         cols="12"
         sm="6"
@@ -66,20 +76,42 @@
     <v-empty-state
       v-else
       icon="mdi-rocket-off-outline"
-      title="No rockets found"
-      text="The API returned no SpaceX launcher configurations."
+      :title="rockets.length ? 'No matching rockets' : 'No rockets found'"
+      :text="rockets.length
+        ? 'Try a different search term.'
+        : 'The API returned no SpaceX launcher configurations.'"
     />
   </v-container>
 </template>
 
 <script setup lang="ts">
-  import { onMounted, ref } from 'vue'
+  import { computed, onMounted, ref } from 'vue'
   import { fetchRockets } from '@/services/rocketApi'
   import type { Rocket } from '@/types/rocket'
 
   const rockets = ref<Rocket[]>([])
+  const searchQuery = ref('')
   const isLoading = ref(true)
   const errorMessage = ref('')
+
+  const filteredRockets = computed(() => {
+    const query = searchQuery.value.trim().toLowerCase()
+
+    if (!query) return rockets.value
+
+    return rockets.value.filter((rocket) => {
+      const searchableText = [
+        rocket.name,
+        rocket.manufacturer,
+        rocket.description,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+
+      return searchableText.includes(query)
+    })
+  })
 
   async function loadRockets() {
     isLoading.value = true
