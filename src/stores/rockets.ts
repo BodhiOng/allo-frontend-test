@@ -68,7 +68,7 @@ const allRockets = computed(() => [
 ])
 
 const filteredRockets = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
+  const query = (searchQuery.value ?? '').trim().toLowerCase()
 
   if (!query) return allRockets.value
 
